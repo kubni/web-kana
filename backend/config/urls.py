@@ -16,8 +16,16 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.http import HttpResponse
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+
+def hello(request):
+    return HttpResponse("Hello, world!")
 
 urlpatterns = [
+    path('', hello),
     path('admin/', admin.site.urls),
-    path('game/', include('game.urls'))
+    path('game/', include('game.urls')),
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
 ]

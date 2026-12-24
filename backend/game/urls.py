@@ -17,5 +17,7 @@ from django.urls import path, include
 from game import views
 
 urlpatterns = [
-    path('generate-hiragana', views.generate_hiragana, name='generate-hiragana')
+    path('generate-hiragana', views.generate_hiragana, name='generate-hiragana'),
+    path('generate-katakana', views.generate_katakana, name='generate-katakana'),
+    path('check-answer', views.check_answer, name='check-answer'),
 ]
