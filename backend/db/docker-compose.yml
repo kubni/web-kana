@@ -1,0 +1,12 @@
+services:
+  db:
+    image: postgres:19
+    container_name: kana-postgres
+    environment:
+      POSTGRES_USER: kana
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: kana
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./pgdata:/var/lib/postgresql
