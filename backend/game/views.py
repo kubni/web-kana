@@ -53,6 +53,13 @@ def create_user(request) -> Response:
     ser = CreateUserSerializer(data=request.data)
     ser.is_valid(raise_exception=True)
     
+    # Check whether the username is duplicated
+    is_duplicate_username = User.objects.filter(username=ser.validated_data["username"]).exists()
+
+    if is_duplicate_username:
+        # We return a DRF serializer-style errors (a list of possible errors for the given username)
+        return Response({"username": ["An user with that username already exists."]}, status=400)
+    
     user = User.objects.create_user(ser.validated_data["username"], ser.validated_data["email"], ser.validated_data["password"])
     token = Token.objects.create(user=user)
 
