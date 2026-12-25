@@ -23,6 +23,3 @@ def test_create_user_duplicate_username(client):
     }, format='json')
 
     assert response.status_code == 400
-
-# TODO: Test shows that we don't catch IntegrityError and return 400 on duplicate username entry.
-    

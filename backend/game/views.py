@@ -5,12 +5,20 @@ from typing import Tuple, Literal
 from game.alphabets import HIRAGANA, KATAKANA, ROMAJI
 from game.serializers import CreateUserSerializer
 from drf_spectacular.utils import extend_schema
+from django.contrib.auth.models import User
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.response import Response
 from rest_framework.authtoken.models import Token
-from django.contrib.auth.models import User
+from rest_framework.authentication import TokenAuthentication
 
-# Create your views here.
+"""
+ NOTE: We subclass TokenAuthentication, as per drf-spectacular maintainer's advice,
+       in order to make keyword be 'Bearer' instead of 'Token',
+       so that Authorize button on /docs automatically prepends the token key with it. 
+"""
+class BearerTokenAuthentication(TokenAuthentication):
+    keyword = 'Bearer'
+
 @api_view(["GET"])
 def generate_hiragana(request) -> Response:
     idx = random.randrange(len(HIRAGANA)) 
@@ -35,10 +43,10 @@ def _check_answer(answer: str, target: str, alphabet: Literal["hiragana", "katak
 
 # @extend_schema(request=SubmitAnswerSerializer) TODO
 @api_view(["POST"])
-@authentication_classes([TokenAuthentication])
+@authentication_classes([BearerTokenAuthentication])
 @permission_classes([IsAuthenticated])
 def submit_answer(request) -> Response:
-    pass
+    return Response({"message": "Hello!"})
 
 
 # TODO: Email verification
