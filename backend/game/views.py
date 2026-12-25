@@ -1,9 +1,11 @@
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.authentication import TokenAuthentication
 import random
 from typing import Tuple, Literal
 from game.alphabets import HIRAGANA, KATAKANA, ROMAJI
-from game.serializers import CheckAnswerSerializer
+from game.serializers import CreateUserSerializer
 from drf_spectacular.utils import extend_schema
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.response import Response
 from rest_framework.authtoken.models import Token
 from django.contrib.auth.models import User
@@ -31,13 +33,28 @@ def _check_answer(answer: str, target: str, alphabet: Literal["hiragana", "katak
     return Response({"correct": is_correct})
 
 
-# TODO: @extend_schema(request=SubmitAnswerSerializer)
+# @extend_schema(request=SubmitAnswerSerializer) TODO
 @api_view(["POST"])
+@authentication_classes([TokenAuthentication])
+@permission_classes([IsAuthenticated])
 def submit_answer(request) -> Response:
     pass
 
 
+# TODO: Email verification
+@extend_schema(request=CreateUserSerializer)
 @api_view(["POST"])
 def create_user(request) -> Response:
-    token = Token.objects.create(user=...)
-    pass
+    """
+    This should hopefully create a new user properly and generate a Token for it,
+    which will be used for token authentication.
+    """
+    # Request validation
+    ser = CreateUserSerializer(data=request.data)
+    ser.is_valid(raise_exception=True)
+    
+    user = User.objects.create_user(ser.validated_data["username"], ser.validated_data["email"], ser.validated_data["password"])
+    token = Token.objects.create(user=user)
+
+    return Response({"token": token.key})
+    
