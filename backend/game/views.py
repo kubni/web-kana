@@ -1,9 +1,12 @@
+import random
+from datetime import datetime, UTC
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.authentication import TokenAuthentication
-import random
 from typing import Tuple, Literal
 from game.alphabets import HIRAGANA, KATAKANA, ROMAJI
-from game.serializers import CreateUserSerializer
+from game.serializers import CreateUserSerializer, SubmitAnswerSerializer
+from game.models import Score, AttemptHistory
+from game.utils import check_answer
 from drf_spectacular.utils import extend_schema
 from django.contrib.auth.models import User
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -29,23 +32,27 @@ def generate_katakana(request) -> Response:
     idx = random.randrange(len(KATAKANA)) 
     return Response({"char": KATAKANA[idx], "index": idx})
 
-# TODO: Move to utils
-def _check_answer(answer: str, target: str, alphabet: Literal["hiragana", "katakana"]) -> Response:
-    if answer not in ROMAJI:
-        return Response({"detail": "Answer must be known romaji."}, status=404)
-
-    is_correct: bool = ROMAJI.index(answer) == (HIRAGANA.index(target)
-                           if alphabet == "hiragana"
-                           else KATAKANA.index(target))
-
-    return Response({"correct": is_correct})
-
-
-# @extend_schema(request=SubmitAnswerSerializer) TODO
+@extend_schema(request=SubmitAnswerSerializer) 
 @api_view(["POST"])
 @authentication_classes([BearerTokenAuthentication])
 @permission_classes([IsAuthenticated])
 def submit_answer(request) -> Response:
+    ser = SubmitAnswerSerializer(data=request.data)
+    ser.is_valid(raise_exception=True)
+
+    answer, target, alphabet = ser.validated_data["answer"], ser.validated_data["target"], ser.validated_data["alphabet"]
+    is_correct = check_answer(answer=answer, target=target, alphabet=alphabet)
+    
+    # Get the old score
+    score_row = Score.objects.get(user=request.user)
+
+    # Update it
+    score_row.score = score_row.score + 1 if is_correct else max(0, score_row.score - 1)
+    score_row.save()
+    
+    # Append to history
+    AttemptHistory.objects.create(user=request.user, answer=answer, target=target, alphabet=alphabet, timestamp=datetime.now(UTC), is_correct=is_correct)
+    
     return Response({"message": "Hello!"})
 
 
@@ -69,6 +76,11 @@ def create_user(request) -> Response:
         return Response({"username": ["An user with that username already exists."]}, status=400)
     
     user = User.objects.create_user(ser.validated_data["username"], ser.validated_data["email"], ser.validated_data["password"])
+
+    # Create initial Score row for this user
+    Score.objects.create(user=user)
+    
+    # Generate the token
     token = Token.objects.create(user=user)
 
     return Response({"token": token.key})

@@ -5,4 +5,7 @@ class CreateUserSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField()
     
-    
+class SubmitAnswerSerializer(serializers.Serializer):
+    answer = serializers.CharField()
+    target = serializers.CharField()
+    alphabet = serializers.ChoiceField(["hiragana", "katakana"])
