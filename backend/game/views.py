@@ -53,7 +53,7 @@ def submit_answer(request) -> Response:
     # Append to history
     AttemptHistory.objects.create(user=request.user, answer=answer, target=target, alphabet=alphabet, timestamp=datetime.now(UTC), is_correct=is_correct)
     
-    return Response({"message": "Hello!"})
+    return Response({"message": "Hello!"}, status=200)
 
 
 # TODO: Email verification
