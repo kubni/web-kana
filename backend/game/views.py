@@ -10,6 +10,7 @@ from game.utils import check_answer
 from scoreboard.models import Score
 from scoreboard.services import update_score
 from drf_spectacular.utils import extend_schema
+from drf_spectacular.types import OpenApiTypes
 from django.contrib.auth.models import User
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.response import Response
@@ -24,17 +25,19 @@ from rest_framework.authentication import TokenAuthentication
 class BearerTokenAuthentication(TokenAuthentication):
     keyword = 'Bearer'
 
+@extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
 @api_view(["GET"])
 def generate_hiragana(request) -> Response:
     idx = random.randrange(len(HIRAGANA)) 
     return Response({"char": HIRAGANA[idx], "index": idx})
 
+@extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
 @api_view(["GET"])
 def generate_katakana(request) -> Response:
     idx = random.randrange(len(KATAKANA)) 
     return Response({"char": KATAKANA[idx], "index": idx})
 
-@extend_schema(request=SubmitAnswerSerializer) 
+@extend_schema(request=SubmitAnswerSerializer, responses={200: OpenApiTypes.OBJECT}) 
 @api_view(["POST"])
 @authentication_classes([BearerTokenAuthentication])
 @permission_classes([IsAuthenticated])
@@ -55,7 +58,7 @@ def submit_answer(request) -> Response:
 
 
 # TODO: Email verification
-@extend_schema(request=CreateUserSerializer)
+@extend_schema(request=CreateUserSerializer, responses={200: OpenApiTypes.OBJECT})
 @api_view(["POST"])
 def create_user(request) -> Response:
     """
