@@ -1,5 +1,6 @@
 import pytest
-from game.models import Score, AttemptHistory
+from game.models import AttemptHistory
+from scoreboard.models import Score
 from django.contrib.auth.models import User
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient

@@ -5,8 +5,10 @@ from rest_framework.authentication import TokenAuthentication
 from typing import Tuple, Literal
 from game.alphabets import HIRAGANA, KATAKANA, ROMAJI
 from game.serializers import CreateUserSerializer, SubmitAnswerSerializer
-from game.models import Score, AttemptHistory
+from game.models import AttemptHistory
 from game.utils import check_answer
+from scoreboard.models import Score
+from scoreboard.services import update_score
 from drf_spectacular.utils import extend_schema
 from django.contrib.auth.models import User
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -43,17 +45,13 @@ def submit_answer(request) -> Response:
     answer, target, alphabet = ser.validated_data["answer"], ser.validated_data["target"], ser.validated_data["alphabet"]
     is_correct = check_answer(answer=answer, target=target, alphabet=alphabet)
     
-    # Get the old score
-    score_row = Score.objects.get(user=request.user)
-
-    # Update it
-    score_row.score = score_row.score + 1 if is_correct else max(0, score_row.score - 1)
-    score_row.save()
-    
+    # Update the user's score
+    update_score(user=request.user, is_correct=is_correct)
+      
     # Append to history
     AttemptHistory.objects.create(user=request.user, answer=answer, target=target, alphabet=alphabet, timestamp=datetime.now(UTC), is_correct=is_correct)
     
-    return Response({"message": "Hello!"}, status=200)
+    return Response({"message": "Answer submitted successfully."}, status=200)
 
 
 # TODO: Email verification
