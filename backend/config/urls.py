@@ -25,7 +25,8 @@ def hello(request):
 urlpatterns = [
     path('', hello),
     path('admin/', admin.site.urls),
-    path('game/', include('game.urls')),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+    path('game/', include('game.urls')),
+    path('scoreboard/', include('scoreboard.urls'))
 ]
