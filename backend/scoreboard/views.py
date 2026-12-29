@@ -23,8 +23,10 @@ def get_leaderboard(request) -> Response:
     scores_data = ScoreSerializer(scores, many=True).data
 
     # Lastly, we compute the rank of each player-score entry
-    for i, entry in enumerate(scores_data, start=1):
+    # We must check the order: if its asc we must go through them in reverse
+    for i, entry in enumerate(scores_data if order == 'desc' else scores_data[::-1] , start=1):
         entry['rank'] = i
+        
     return Response({"leaderboard": scores_data})
 
 
