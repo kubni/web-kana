@@ -22,11 +22,21 @@ def get_leaderboard(request) -> Response:
     # into a list of {'username': X, 'score': Y} dicts, automatically
     scores_data = ScoreSerializer(scores, many=True).data
 
-    # Lastly, we compute the rank of each player-score entry
-    # We must check the order: if its asc we must go through them in reverse
-    for i, entry in enumerate(scores_data if order == 'desc' else scores_data[::-1] , start=1):
-        entry['rank'] = i
-        
+    # Order the scores_data in desc order so calculations are easier.
+    # Later we can return it in wanted order.
+    desc_scores_data = scores_data if order == 'desc' else scores_data[::-1]
+
+    # We check the previous entry and see if it has the same score as current,
+    # and if it does, assign the previous entry's rank to the current one as well.
+    # NOTE: This can't be done for first element, so we handle it independently.
+    n_entries = len(desc_scores_data)
+    desc_scores_data[0]['rank'] = 1
+    for i in range(1, n_entries):
+        if desc_scores_data[i-1]['score'] == desc_scores_data[i]['score']:
+            desc_scores_data[i]['rank'] = desc_scores_data[i-1]['rank']
+        else:
+            desc_scores_data[i]['rank'] = i+1
+    
     return Response({"leaderboard": scores_data})
 
 
