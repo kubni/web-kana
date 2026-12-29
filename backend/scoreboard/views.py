@@ -56,6 +56,10 @@ def get_personal_leaderboard(request) -> Response:
     near_count = ser.validated_data["near"]
 
     user_score_row = Score.objects.get(user=request.user)
+    # TODO [Design decision]: Should we limit equals to `near` too, or take all equals and
+    # `near` above + `near` below?
+    user_and_equal_players = Score.objects.filter(score=user_score_row.score)
+    # print("\n", "\n", user_and_equal_players[0], "\n", "\n")
     
     # We use players above the current user in order to get the current user's rank,
     # as well as the actualy `near` amount of them that will get included in the window. 
@@ -65,25 +69,25 @@ def get_personal_leaderboard(request) -> Response:
     
     # Serialize the QuerySets into lists of dicts
     serialized_players_above = ScoreSerializer(near_players_above, many=True).data
-    serialized_user = ScoreSerializer(user_score_row).data
+    # serialized_user = ScoreSerializer(user_score_row).data
+    serialized_user_and_equal_players = ScoreSerializer(user_and_equal_players, many=True).data
     serialized_players_below =  ScoreSerializer(near_players_below, many=True).data
 
     # Calculate the GLOBAL ranks of all players in the window
     n_players_above = players_above.count()
     user_global_rank = n_players_above + 1
     ranks_above = list(range(user_global_rank - len(near_players_above), user_global_rank))
-    ranks_below = list(range(user_global_rank + 1, user_global_rank + 1 + len(near_players_below)))
+    ranks_below = list(range(user_global_rank + len(user_and_equal_players), user_global_rank + len(user_and_equal_players) + len(near_players_below)))
 
     for entry, rank in zip(serialized_players_above, ranks_above):
         entry['rank'] = rank
 
+    for entry in serialized_user_and_equal_players:
+        entry['rank'] = user_global_rank
+
     for entry, rank in zip(serialized_players_below, ranks_below):
         entry['rank'] = rank
 
-    serialized_user['rank'] = user_global_rank
     
-    return Response({"leaderboard_window": serialized_players_above + [serialized_user] + serialized_players_below})
     
-
-
-# FIXME: Not returning good players
+    return Response({"leaderboard_window": serialized_players_above + serialized_user_and_equal_players + serialized_players_below})
